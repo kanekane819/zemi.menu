@@ -320,3 +320,72 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.staff-page { width: min(100% - 24px, 980px); min-height: 100dvh; margin: 0 auto; padding: 18px 0 48px; }
+.staff-back { display: inline-block; margin: 0 0 15px; color: var(--blue); font-weight: 1000; text-decoration: none; }
+.staff-login { max-width: 440px; margin: 10vh auto 0; padding: 24px; border: 3px solid white; border-radius: 25px; background: linear-gradient(140deg, #e4f8ff, #fff2f8); box-shadow: 0 8px 0 #cfe9f5, 0 16px 30px rgb(28 94 139 / 12%); }
+.staff-login > span, .staff-header > div > span { color: #e17ba2; font-size: 11px; font-weight: 1000; letter-spacing: .12em; }
+.staff-login h1, .staff-header h1 { margin: 6px 0 20px; color: #17598c; font-size: 27px; font-weight: 1000; }
+.staff-login form { display: grid; gap: 15px; }
+.staff-login label { display: grid; gap: 7px; font-size: 13px; font-weight: 900; }
+.staff-login input { min-height: 48px; padding: 10px 12px; border: 2px solid #c8e8f5; border-radius: 13px; background: white; color: var(--ink); }
+.staff-login button, .staff-header > button, .staff-intake > button, .staff-orders-heading button, .order-status-card button { min-height: 45px; padding: 0 17px; border: 0; border-radius: 14px; background: #1684d8; color: white; font-weight: 1000; box-shadow: 0 4px 0 #0f64a7; cursor: pointer; }
+.staff-login > small { display: block; margin-top: 15px; color: #6b8ea6; font-size: 11px; }
+.staff-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; padding: 17px; border: 3px solid white; border-radius: 22px; background: linear-gradient(110deg, #c9f0ff, #fff1f7); box-shadow: 0 4px 0 #d5edf8; }
+.staff-header h1 { margin: 3px 0 0; }
+.staff-header > button { background: #7894a5; box-shadow: 0 4px 0 #5e7989; }
+.staff-intake { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-bottom: 24px; padding: 17px; border: 2px solid #e4edf2; border-radius: 21px; background: #f2f7f9; }
+.staff-intake.is-open { border-color: #b8e9cf; background: #edfff4; }
+.staff-intake > div { display: grid; gap: 3px; }
+.staff-intake > div span { color: #62849a; font-size: 12px; font-weight: 900; }
+.staff-intake > div strong { color: #a34b6d; font-size: 22px; }
+.staff-intake.is-open > div strong { color: #20875a; }
+.staff-intake label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 900; }
+.staff-intake select { min-height: 40px; padding: 5px 8px; border: 1px solid #bfdde9; border-radius: 10px; background: white; color: var(--ink); }
+.staff-intake > button { grid-column: 1 / -1; background: #e1759e; box-shadow: 0 4px 0 #bf557d; }
+.staff-intake.is-open > button { background: #d95367; box-shadow: 0 4px 0 #ae394b; }
+.staff-intake p { grid-column: 1 / -1; margin: 0; color: #6a8493; font-size: 11px; }
+.staff-orders-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 10px; }
+.staff-orders-heading h2 { margin: 0; font-size: 20px; }
+.staff-orders-heading button { min-height: 38px; background: #79b8df; box-shadow: 0 3px 0 #5394bb; }
+.staff-orders { display: grid; gap: 12px; }
+.staff-order-card { padding: 15px; border: 2px solid white; border-radius: 20px; background: white; box-shadow: 0 4px 0 #dceef7; }
+.staff-order-card > header { display: flex; justify-content: space-between; color: #17598c; font-size: 20px; }
+.staff-order-card > small { color: #8198a7; }
+.staff-order-items { display: grid; gap: 3px; margin-top: 11px; color: #48697f; font-size: 13px; }
+.staff-order-statuses { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+.staff-status { min-height: 82px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 11px 13px; border: 2px solid transparent; border-radius: 15px; }
+.staff-status > span { font-size: 11px; font-weight: 900; }
+.staff-status > strong { font-size: 19px; font-weight: 1000; }
+.staff-payment-status.unpaid { border-color: #f2b7b7; background: #fff0f0; color: #a93030; }
+.staff-payment-status.paid { border-color: #a9dfbd; background: #edfff3; color: #187343; }
+.staff-payment-status.refunded { border-color: #d7dfe5; background: #f1f4f6; color: #5c6972; }
+.staff-fulfillment-status.pending { border-color: #f2dc86; background: #fff9dc; color: #806315; }
+.staff-fulfillment-status.preparing { border-color: #9bd4f2; background: #eaf8ff; color: #176da9; }
+.staff-fulfillment-status.ready { border-color: #f5c48f; background: #fff1e3; color: #a95719; }
+.staff-fulfillment-status.completed, .staff-fulfillment-status.cancelled { border-color: #d7dfe5; background: #f1f4f6; color: #596770; }
+.staff-order-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+.staff-order-actions button { min-height: 46px; padding: 0 15px; border: 2px solid white; border-radius: 13px; background: #effaff; color: #286b97; font-size: 13px; font-weight: 1000; box-shadow: 0 3px 0 #cde7f3; cursor: pointer; }
+.staff-order-actions .primary-action { min-height: 54px; flex: 1 1 100%; font-size: 16px; }
+.staff-order-actions .payment-action { background: #258454; color: white; box-shadow: 0 4px 0 #17683f; }
+.staff-order-actions .preparing-action { background: #1684d8; color: white; box-shadow: 0 4px 0 #0f64a7; }
+.staff-order-actions .ready-action { background: #e9883e; color: white; box-shadow: 0 4px 0 #bd682c; }
+.staff-order-actions .completed-action { background: #74818a; color: white; box-shadow: 0 4px 0 #58636b; }
+.staff-order-actions .cancel-action { background: #fff0f2; color: #a9374c; box-shadow: 0 3px 0 #efccd2; }
+.staff-order-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.staff-message, .order-submit-message { padding: 12px; border-radius: 12px; background: #fff0f2; color: #a9374c; font-size: 13px; font-weight: 900; }
+.staff-message.is-success { background: #edfff3; color: #187343; }
+.order-number-card, .order-status-card { margin-bottom: 14px; padding: 21px; border: 3px solid white; border-radius: 23px; background: linear-gradient(145deg, #ddf6ff, #fff0f7); box-shadow: 0 5px 0 #cce8f4; }
+.order-number-card { display: grid; justify-items: center; gap: 8px; }
+.order-number-card > span { color: #ca7091; font-weight: 1000; }
+.order-number-card > strong { color: #176aa9; font-size: clamp(42px, 14vw, 66px); font-weight: 1000; letter-spacing: .07em; }
+.order-number-card > b { padding: 7px 15px; border-radius: 99px; background: #ffe773; color: #765c16; font-size: 15px; }
+.order-status-card h2 { margin: 0 0 12px; font-size: 19px; }
+.order-status-card > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px dashed #b9d9e9; }
+.order-status-card > div span { color: #63849b; }
+.order-status-card > div strong { color: #17598c; }
+.order-status-card p { color: #677f8f; font-size: 12px; }
+.order-status-card small { display: block; margin-top: 10px; color: #a14761; }
+@media (min-width: 680px) { .staff-intake { grid-template-columns: 1fr auto auto; } .staff-intake > button { grid-column: auto; } .staff-intake p { grid-column: 1 / -1; } }
+
+@media (max-width: 420px) { .staff-order-statuses { grid-template-columns: 1fr; } .staff-status { min-height: 70px; } }

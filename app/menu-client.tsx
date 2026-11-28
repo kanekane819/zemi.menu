@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -14,10 +14,14 @@ type DonutCartItem = { type: "donut"; id: string; flavors: string[]; toppings: s
 type DrinkCartItem = { type: "drink"; id: string; productId: string; temperature: "HOT" | "ICE"; quantity: number; unitPrice: number };
 type CartItem = DonutCartItem | DrinkCartItem;
 const CART_STORAGE_KEY = "zemi-menu-donut-cart";
+const ORDER_RESULT_KEY = "zemi-menu-order-result";
+type OrderResult = { day: "A" | "B"; number: number; token: string; total: number };
+type OrderStatus = { payment_status: string; fulfillment_status: string };
+const fulfillmentLabels: Record<string, string> = { pending: "受付済み・お支払い待ち", preparing: "調理中", ready: "受取可能", completed: "受取完了", cancelled: "キャンセル" };
 
 export default function MenuClient() {
   const [activeCategory, setActiveCategory] = useState<MenuCategory>("donuts");
-  const [screen, setScreen] = useState<"menu" | "donut-builder" | "drink-builder" | "cart" | "confirm">("menu");
+  const [screen, setScreen] = useState<"menu" | "donut-builder" | "drink-builder" | "cart" | "confirm" | "order-status">("menu");
   const [selectedFlavors, setSelectedFlavors] = useState<(string | null)[]>([null, null, null]);
   const [selectedToppings, setSelectedToppings] = useState<string[][]>([[], [], []]);
   const [donutCart, setDonutCart] = useState<CartItem[]>([]);
@@ -27,6 +31,13 @@ export default function MenuClient() {
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
   const [selectedTemperature, setSelectedTemperature] = useState<"HOT" | "ICE">("ICE");
   const [drinkQuantity, setDrinkQuantity] = useState(1);
+  const [orderingAvailable, setOrderingAvailable] = useState(false);
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
+  const [orderPendingRecovery, setOrderPendingRecovery] = useState(false);
+  const [orderResult, setOrderResult] = useState<OrderResult | null>(null);
+  const [orderResultStatus, setOrderResultStatus] = useState<OrderStatus | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
   const products = menuProducts[activeCategory];
   const category = menuCategories.find((item) => item.id === activeCategory);
   const donutProducts = menuProducts.donuts;
@@ -42,6 +53,18 @@ export default function MenuClient() {
   const cartSubtotal = donutSubtotal + drinkSubtotal;
   const cartTotal = cartSubtotal - setDiscount;
   const selectedCount = donutItems.length + drinkCount;
+
+  const refreshOrderStatus = useCallback(async () => {
+    if (!orderResult) return;
+    setStatusMessage("");
+    try {
+      const params = new URLSearchParams({ day: orderResult.day, number: String(orderResult.number), token: orderResult.token });
+      const response = await fetch(`/api/order-status?${params}`, { cache: "no-store" });
+      const body = await response.json() as OrderStatus & { error?: string };
+      if (!response.ok) { setStatusMessage(body.error ?? "状況を取得できません。"); return; }
+      setOrderResultStatus(body);
+    } catch { setStatusMessage("通信できません。時間をおいて再度お試しください。"); }
+  }, [orderResult]);
 
   useEffect(() => {
     const hydrationTimer = window.setTimeout(() => {
@@ -77,6 +100,30 @@ export default function MenuClient() {
       setCartHydrated(true);
     }, 0);
     return () => window.clearTimeout(hydrationTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!orderResult) return;
+    const timer = window.setTimeout(() => { void refreshOrderStatus(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [orderResult, refreshOrderStatus]);
+
+  useEffect(() => {
+    void fetch("/api/ordering", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return;
+      const status = await response.json() as { accepting?: boolean };
+      setOrderingAvailable(status.accepting === true);
+    }).catch(() => setOrderingAvailable(false));
+    try {
+      const saved = window.sessionStorage.getItem(ORDER_RESULT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as OrderResult;
+        if ((parsed.day === "A" || parsed.day === "B") && Number.isInteger(parsed.number) && typeof parsed.token === "string" && typeof parsed.total === "number") {
+          window.setTimeout(() => { setOrderResult(parsed); setScreen("order-status"); }, 0);
+        }
+      }
+    } catch { window.sessionStorage.removeItem(ORDER_RESULT_KEY); }
+    if (window.sessionStorage.getItem("zemi-menu-pending-order")) window.setTimeout(() => setOrderPendingRecovery(true), 0);
   }, []);
 
   useEffect(() => {
@@ -128,6 +175,8 @@ export default function MenuClient() {
       toppings: selectedToppings.map((values) => [...values]),
       price: currentDonutTotal,
     };
+    const remainingCount = donutCart.reduce((sum, item) => sum + (item.id === editingCartId ? 0 : item.type === "donut" ? 1 : item.quantity), 0);
+    if (remainingCount + 1 > 10) { window.alert("1回の注文は合計10点までです。"); return; }
     if (editingCartId) {
       setDonutCart((current) => current.map((item) => item.id === editingCartId ? updatedItem : item));
     } else {
@@ -165,6 +214,8 @@ export default function MenuClient() {
       quantity: drinkQuantity,
       unitPrice: menuPricing.drinkBasePrice,
     };
+    const remainingCount = donutCart.reduce((sum, item) => sum + (item.id === editingCartId ? 0 : item.type === "donut" ? 1 : item.quantity), 0);
+    if (remainingCount + drinkQuantity > 10) { window.alert("1回の注文は合計10点までです。"); return; }
     setDonutCart((current) => {
       const withoutEdited = editingCartId ? current.filter((item) => item.id !== editingCartId) : current;
       const matching = withoutEdited.find((item): item is DrinkCartItem => item.type === "drink" && item.productId === nextItem.productId && item.temperature === nextItem.temperature);
@@ -177,6 +228,28 @@ export default function MenuClient() {
     setScreen(builderReturnToCart ? "cart" : "menu");
     setBuilderReturnToCart(false);
     setActiveCategory("drinks");
+  };
+
+  const placeOrder = async () => {
+    if ((!orderingAvailable && !orderPendingRecovery) || !cartHydrated || donutCart.length === 0 || orderBusy) return;
+    setOrderBusy(true); setOrderMessage("");
+    try {
+      let pending: { key: string; token: string };
+      const saved = window.sessionStorage.getItem("zemi-menu-pending-order");
+      try { pending = saved ? JSON.parse(saved) as { key: string; token: string } : { key: crypto.randomUUID(), token: Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("") }; }
+      catch { pending = { key: crypto.randomUUID(), token: Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("") }; }
+      window.sessionStorage.setItem("zemi-menu-pending-order", JSON.stringify(pending));
+      setOrderPendingRecovery(true);
+      const items = donutCart.map((item) => item.type === "donut" ? { type: item.type, flavors: item.flavors, toppings: item.toppings } : { type: item.type, productId: item.productId, temperature: item.temperature, quantity: item.quantity });
+      const response = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": pending.key }, body: JSON.stringify({ items, confirmationToken: pending.token }) });
+      const body = await response.json() as { day?: "A" | "B"; number?: number; total?: number; error?: string };
+      if (!response.ok || !body.day || !body.number || typeof body.total !== "number") { setOrderMessage(body.error ?? "注文を確定できませんでした。カートを保持しています。"); return; }
+      const result = { day: body.day, number: body.number, total: body.total, token: pending.token } satisfies OrderResult;
+      window.sessionStorage.setItem(ORDER_RESULT_KEY, JSON.stringify(result));
+      window.sessionStorage.removeItem("zemi-menu-pending-order");
+      setOrderPendingRecovery(false); setOrderResult(result); setDonutCart([]); setScreen("order-status");
+    } catch { setOrderMessage("通信結果が不明です。「前回の注文結果を再確認」から同じ注文の結果を確認してください。"); }
+    finally { setOrderBusy(false); }
   };
 
   return (
@@ -314,6 +387,7 @@ export default function MenuClient() {
       <footer className="page-footer">
         <span>ANA SEMINAR</span>
         <span>THANK YOU FOR VISITING</span>
+        <Link href="/staff">スタッフ画面</Link>
       </footer>
 
       <div className="cart-bar">
@@ -336,7 +410,7 @@ export default function MenuClient() {
         <header className="cart-page-header">
           <button className="builder-back" type="button" onClick={() => setScreen(screen === "confirm" ? "cart" : "menu")} aria-label={screen === "confirm" ? "カートに戻る" : "商品一覧に戻る"}>←</button>
           <div><span>{screen === "confirm" ? "BOARDING PASS / ORDER REVIEW" : "YOUR FLIGHT ORDER"}</span><h1>{screen === "confirm" ? "ご注文内容の確認" : "カートの中身"}</h1></div>
-          <span className="cart-count-pill">{selectedCount}点</span>
+          <span className="cart-count-pill">{selectedCount}点 / 10点まで</span>
         </header>
         {screen === "confirm" && <section className="payment-guide"><span aria-hidden="true">🎟️</span><div><strong>お支払いは店頭で</strong><p>店頭で現金をお支払いいただいた後、調理を開始します。</p></div><b>現金払い</b></section>}
         {donutCart.length === 0 ? (
@@ -386,7 +460,7 @@ export default function MenuClient() {
               <span>小計</span><b className="cart-subtotal-value">{cartSubtotal}円</b>
               <span>セット割引（{Math.min(donutItems.length, drinkCount)}組）</span><b className="cart-discount-value">−{setDiscount}円</b>
               <span className="cart-final-label">お支払い合計</span><strong>{cartTotal}<small>円</small></strong>
-              {screen === "cart" ? <button type="button" className="checkout-button" disabled={donutCart.length === 0} onClick={() => { if (donutCart.length > 0) setScreen("confirm"); }}>注文確認へ進む <span aria-hidden="true">→</span></button> : <button type="button" className="checkout-disabled" disabled>注文を確定する（DB接続後に利用できます）</button>}
+              {screen === "cart" ? <button type="button" className="checkout-button" disabled={donutCart.length === 0} onClick={() => { if (donutCart.length > 0) setScreen("confirm"); }}>注文確認へ進む <span aria-hidden="true">→</span></button> : <><button type="button" className={orderingAvailable || orderPendingRecovery ? "checkout-button" : "checkout-disabled"} disabled={(!orderingAvailable && !orderPendingRecovery) || orderBusy || donutCart.length === 0} onClick={() => void placeOrder()}>{orderBusy ? "注文を送信中…" : orderingAvailable ? "注文を確定する" : orderPendingRecovery ? "前回の注文結果を再確認" : "オンライン注文は停止中です"}</button>{orderMessage && <p className="order-submit-message" role="alert">{orderMessage}</p>}</>}
             </section>
             {screen === "cart" ? <button type="button" className="return-menu-button" onClick={() => setScreen("menu")}>＋ 商品一覧に戻る</button> : <button type="button" className="return-menu-button" onClick={() => setScreen("cart")}>注文内容を修正する</button>}
           </>
@@ -394,6 +468,12 @@ export default function MenuClient() {
         <p className="cart-image-note">※商品画像はイメージです。</p>
       </main>
     )}
+    {screen === "order-status" && orderResult && <main className="cart-page order-status-page">
+      <header className="cart-page-header"><button className="builder-back" type="button" onClick={() => setScreen("menu")} aria-label="商品一覧へ戻る">←</button><div><span>SWEET FLIGHT / BOARDING PASS</span><h1>ご注文を受け付けました</h1></div></header>
+      <section className="order-number-card"><span>受付番号</span><strong>{orderResult.day}-{String(orderResult.number).padStart(3, "0")}</strong><b>お支払い合計 {orderResult.total}円</b></section>
+      <section className="order-status-card"><h2>注文状況</h2><div><span>お支払い</span><strong>{orderResultStatus?.payment_status === "paid" ? "お支払い確認済み" : "店頭で現金払い（未確認）"}</strong></div><div><span>調理状況</span><strong>{fulfillmentLabels[orderResultStatus?.fulfillment_status ?? "pending"] ?? "確認中"}</strong></div><p>店頭でのお支払い確認後に調理を開始します。</p><button type="button" onClick={() => void refreshOrderStatus()}>注文状況を更新</button>{statusMessage && <small role="status">{statusMessage}</small>}</section>
+      <button type="button" className="return-menu-button" onClick={() => setScreen("menu")}>メニューへ戻る</button>
+    </main>}
     {screen === "donut-builder" && (
         <div className="builder-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeBuilder(); }}>
         <section className="donut-builder" role="dialog" aria-modal="true" aria-labelledby="builder-title">

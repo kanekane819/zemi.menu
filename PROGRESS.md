@@ -179,3 +179,9 @@ Phase 01の進捗記録はGitコミット 584a58e（2026-11-27）から復元し
 - Git変更ファイルと秘密情報を確認。実キー/JWTのリポジトリ内一致なし、`.env.local`はignore対象かつ未追跡。Netlify Production環境変数はユーザー設定済み。
 - npm run lint、npm run build、git diff --check成功。注文受付停止状態は変更していない。
 - IDE共有コンテキストにSecret key実値が含まれていたため漏えい扱いとし、Supabase Dashboardで新しいSecret keyへ交換し、旧キーを失効、Netlifyとローカル環境を更新するまでpush/自動デプロイを保留。
+
+## 2026-11-29 Secret key交換後の公開準備確認
+- ローカルの読み取り専用確認でSupabase REST APIとAuth管理APIへの接続成功、有効スタッフ1名のAuth UID一致、注文受付停止、B日カウンター0を確認。DBへの書き込みは行っていない。
+- `.env.local` はGit ignore対象かつ未追跡。リポジトリとGit履歴のSecret key形式スキャンは説明用プレースホルダー以外に一致なし。
+- Netlify Production環境変数はユーザー設定済み。npm run lint、npm run build、git diff --check成功。
+- 旧キー失効と新キー接続確認を反映。公開URL・Netlifyプロジェクト・DBデータは変更せず、注文受付停止を維持。

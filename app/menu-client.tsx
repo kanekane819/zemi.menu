@@ -393,15 +393,16 @@ export default function MenuClient() {
       <div className="cart-bar">
         <div className="cart-summary">
           <span className="cart-icon" aria-hidden="true">🛒</span>
-          <span>
-            <button className="cart-view-button" type="button" onClick={() => setScreen("cart")} aria-label="カート詳細を見る">
-              <strong>カートを見る <i>{selectedCount}</i></strong>
-            </button>
+          <span className="cart-summary-copy">
             <small>{selectedCount ? `${selectedCount}点 ・ ${cartTotal}円` : "すてきな商品を選んでね！"}</small>
           </span>
         </div>
-        <button className="cart-button" type="button" onClick={() => setScreen("menu")}>
+        <button className="cart-button cart-menu-button" type="button" onClick={() => setScreen("menu")}>
           商品一覧へ <span aria-hidden="true">✈</span>
+        </button>
+        <button className="cart-view-button cart-primary-button" type="button" onClick={() => setScreen("cart")} aria-label="カート詳細を見る">
+          <strong>カートを見る <i>{selectedCount}</i></strong>
+          <span aria-hidden="true">›</span>
         </button>
       </div>
     </main>
